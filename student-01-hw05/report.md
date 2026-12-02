@@ -12,6 +12,8 @@ clipped 40 trip-duration values. The [contract](configs/data.yaml) lists the
 eight features and the [data profile](results/data_profile.json) records all
 feature statistics.
 
+[Data profile screenshot](results/screenshots/3_data_profile.png)
+
 ## Distributed method and checks
 
 I broadcast the centers, assign points using squared Euclidean distance,
@@ -30,6 +32,10 @@ centers, assignments, and WCSS against a separate local implementation on 64
 points and cover empty inputs, empty clusters, identical points, invalid
 features, and fixed-seed reproducibility.
 
+[16 passing tests](results/screenshots/01_tests.png) ·
+[Convergence history](results/screenshots/04_convergence.png) ·
+[Parquet assignment check](results/screenshots/08_predictions.png)
+
 ## Initialization and cluster count
 
 ![WCSS elbow for five values of k](results/elbow.png)
@@ -43,6 +49,9 @@ random initialization found it once. Their median iteration counts were 4 and
 being used to split one group while another center covers two groups.
 The [elbow values](results/elbow.csv) and [all study
 runs](results/study.csv) include the weaker results and the iteration-limit stops.
+
+[Initialization comparison](results/screenshots/05_initialization.png) ·
+[Elbow chart evidence](results/screenshots/06_elbow.png)
 
 The full seed 11 [centers](results/centers.json) give groups of 249,989–250,016
 riders. Their profiles combine about 30 or 50 monthly rides with about 32%
@@ -58,14 +67,14 @@ Spark ML uses k-means||, so initial centers can differ.
 
 | Implementation | N | d | k | Partitions | Iterations | WCSS | Silhouette | Fit (s) | Assign (s) | Peak RSS (MiB) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Custom PySpark | 1,000,000 | 8 | 4 | 8 | 3 | 1,312,047 | 0.801 | 0.931 | 1.374 | 1,475 |
-| Spark MLlib | 1,000,000 | 8 | 4 | 8 | 3 | 1,312,047 | 0.801 | 3.566 | 0.452 | 1,606 |
+| Custom PySpark | 1,000,000 | 8 | 4 | 8 | 3 | 1,312,047 | 0.801 | 0.830 | 1.194 | 1,755.2 |
+| Spark MLlib | 1,000,000 | 8 | 4 | 8 | 3 | 1,312,047 | 0.801 | 3.280 | 0.429 | 1,761.9 |
 
 The table shows medians, with the maximum sampled RSS for each method.
 RSS samples cover Python, the JVM, and workers in the shared session during
-fit and assignment. Common data preparation took 9.695 s and building the
-custom block cache took another 1.652 s. Custom fit ranged from 0.742 to 4.126 s
-and MLlib fit ranged from 2.947 to 4.363 s. The custom trainer had lower median
+fit and assignment. Common data preparation took 7.600 s and building the
+custom block cache took another 1.335 s. Custom fit ranged from 0.734 to 3.584 s
+and MLlib fit ranged from 2.673 to 3.630 s. The custom trainer had lower median
 fit time and MLlib had lower median assignment time.
 
 Four custom runs matched MLlib within rounding. Custom seed 44 hit the iteration
@@ -74,6 +83,9 @@ objective in all five runs. The [raw measurements](results/raw_measurements.csv)
 show why median quality alone hides initialization risk. Timing includes the
 respective fit APIs and assignment expressions. It reflects this data, cache,
 initialization, and one laptop.
+
+[Full run screenshot](results/screenshots/02_full_run.png) ·
+[Benchmark screenshot](results/screenshots/07_benchmark.png)
 
 ## BIRCH, DBSCAN, and conclusion
 

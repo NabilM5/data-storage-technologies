@@ -87,3 +87,16 @@ same holdout. The peak is sampled process-tree RSS during fit and assignment.
   to the ignored `results/predictions.parquet/` folder. It reads the result
   back and checks its row count and WCSS against the saved model. The verified
   output is in `results/predictions_check.txt`.
+
+## Screenshot evidence
+
+| Evidence | What it shows |
+|---|---|
+| [01 · Automated tests](results/screenshots/01_tests.png) | All 16 tests passed |
+| [02 · Full run](results/screenshots/02_full_run.png) | One million training rows, four selected clusters, and a completed benchmark |
+| [03 · Data profile](results/screenshots/3_data_profile.png) | Row count, eight features, and eight Spark partitions |
+| [04 · Convergence](results/screenshots/04_convergence.png) | WCSS falls across iterations, and each iteration assigns one million points |
+| [05 · Initialization](results/screenshots/05_initialization.png) | Random and k-means++ starts across seeds, with silhouette scores for candidate values of k |
+| [06 · Elbow chart](results/screenshots/06_elbow.png) | WCSS levels off after k = 4 |
+| [07 · Benchmark](results/screenshots/07_benchmark.png) | Fit time, assignment time, quality, and peak memory for both implementations |
+| [08 · Parquet assignments](results/screenshots/08_predictions.png) | The saved centers reproduce one million assignments and the final WCSS |
