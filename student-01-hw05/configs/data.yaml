@@ -1,0 +1,27 @@
+object: Synthetic monthly bike-share rider profile
+id: Stable integer rider-month ID
+data_seed: 42
+sample_seed: 2718
+train_rows: 1000000
+evaluation_pool_rows: 2048
+evaluation_rows: 1024
+study_percent: 10
+partitions: 8
+cores: 4
+driver_memory: 3g
+max_iter: 30
+tol: 0.0001
+wcss_relative_tolerance: 0.000000001
+seeds: [11, 22, 33, 44, 55]
+k_values: [2, 3, 4, 5, 6]
+silhouette_candidates: [4, 5]
+summary_seed: 11
+features:
+  rides: {description: Trips per month, base: 40, activity: 10, preference: 0, noise: 4, bounds: [0, 100]}
+  active_days: {description: Active days per month as a continuous score, base: 15, activity: 4, preference: 0, noise: 1.6, bounds: [0, 31]}
+  distance_km: {description: Mean trip distance in km, base: 4, activity: 0, preference: 0.9, noise: 0.45, bounds: [0, 12]}
+  minutes: {description: Mean trip duration in minutes, base: 22, activity: 1, preference: -4, noise: 2, bounds: [0, 90]}
+  electric_share: {description: Electric-bike share, base: 0.5, activity: 0, preference: 0.18, noise: 0.07, bounds: [0, 1]}
+  casual_share: {description: Casual-use share, base: 0.5, activity: -0.18, preference: 0, noise: 0.075, bounds: [0, 1]}
+  weekday_share: {description: Weekday trip share, base: 0.55, activity: 0.15, preference: 0, noise: 0.075, bounds: [0, 1]}
+  hills_score: {description: Preference for hilly routes on a 0–100 scale, base: 50, activity: 1, preference: 16, noise: 7, bounds: [0, 100]}

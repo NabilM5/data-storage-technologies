@@ -1,0 +1,2 @@
+Prepared 1,000,000 rows in 9.777s
+Saved 1,000,000 assignments; WCSS=1312046.847

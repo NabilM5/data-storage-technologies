@@ -1,0 +1,11 @@
+{
+  "spark": "4.0.1",
+  "python": "3.13.1",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "java": "21.0.7",
+  "master": "local[4]",
+  "driver_memory": "3g",
+  "partitions": 8,
+  "shared_preparation_seconds": 7.600327417021617,
+  "memory_meter": "process tree RSS sampled at 0.1 s during fit and scoring"
+}
