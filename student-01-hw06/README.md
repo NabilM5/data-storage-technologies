@@ -40,11 +40,27 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 | Run the full experiment and build the report | `python -m src.run` |
 | Rebuild the report from saved full-run results | `python -m src.report` |
 
-The full command builds the data in memory. The preparation command also
-generates data in Spark and saves the profile. Separate model runs each
-regenerate the same splits. For the reported time comparison, run all models
-together. A smoke run saves its evidence under `results/smoke/`. A full run
-refreshes the measured times and regenerates `report.md`.
+## Verify the submission
+
+1. Run `python -m src.report` to rebuild the report, chart, consolidated timings,
+   and metrics from the saved results. The generator checks that the model
+   configurations, test row counts, and ID sums match. It also checks the
+   model fingerprints when present.
+2. Run `python -m src.run --only verify` to regenerate just the test IDs using
+   the saved configuration and compare their count, sum, and fingerprint with
+   `test_split` in `results/metrics.json`. The fingerprint combines the count,
+   ID sum, and two sums of salted ID hashes into a SHA-256 digest. It stays the
+   same when Spark reorders the rows and depends on more than the ID sum.
+   The submitted fingerprint was recomputed from the original configuration.
+   New experiment runs save it with each model.
+3. Run `python -m src.run` to regenerate the 10-million-row experiment and record
+   fresh timings for all three models in one run with shared preparation.
+   Use `python -m src.run --smoke` for a smaller check that writes to
+   `results/smoke/`. The PNG captures document the original submission run.
+4. To see the forest stages live, open the Spark UI address printed by the
+   training command and look under **Jobs** for `HW06 forest final fit, repeat 1`.
+   The UI and its API are served by the running Spark application. After it
+   exits, use the exported stage metrics in `results/forest_stages.csv`.
 
 ## Data and code
 
@@ -72,7 +88,7 @@ SGD batch hash, and Spark forest.
 | `results/data_profile.json`, `results/environment.json` | Row counts, class shares, schema, seeds, and Spark resources |
 | `results/learning_curve.csv`, `results/learning_curve.png` | Selected SGD configuration's learning history and plot |
 | `results/*_trials.json` | All validation trials and timings |
-| `results/metrics.json`, `results/raw_measurements.csv` | Common test metrics and individual fit and scoring times |
+| `results/metrics.json`, `results/raw_measurements.csv` | Common test metrics, original per-repeat timings, and estimated total cost |
 | `results/forest_stages.csv` | Stages from the first final forest fit, captured from the running Spark UI API |
 | `results/tests.txt`, `results/full_run.txt` | Test and experiment logs |
 
@@ -82,18 +98,14 @@ These images document the submitted 10-million-row run.
 
 | Evidence | What it shows |
 |---|---|
-| [01 · Tests](results/screenshots/01_tests.png) | The saved test log shows 10 passing tests and 87% coverage for `src/distributed_logreg.py` |
+| [01 · Tests](results/screenshots/01_tests.png) | The original test run shows 10 passing tests and 87% coverage for `src/distributed_logreg.py` |
 | [02 · Full run](results/screenshots/02_full_run.png) | The experiment processed 10 million rows and completed all three fits per model |
 | [03 · Data profile](results/screenshots/03_data_profile.png) | Five features and 24 Spark partitions per split |
 | [04 · SGD learning curve](results/learning_curve.png) | Validation-monitor log loss fell from 0.6574 to 0.4057 over 24 updates |
 | [05 · Forest tuning](results/screenshots/05_forest_tuning.png) | The terminal shows all eight validation trials |
 | [06 · Forest shuffle](results/screenshots/06_forest_shuffle.png) | Stages 937 and 938 exchanged 2,124,066 bytes with zero disk spill |
-| [07 · Model comparison](results/screenshots/07_model_comparison.png) | All three models compared on the same test split |
-| [08 · Timings](results/screenshots/08_raw_timings.png) | Three measured repeats per model, with fit, prediction, and tuning times |
-
-Spark prints the local UI address when training starts. The **Jobs** tab
-shows `HW06 forest final fit, repeat 1`. Open that job group's stages while
-the process is running. The CSV keeps the same stage data available afterward.
+| [07 · Model comparison](results/screenshots/07_model_comparison.png) | Original comparison on the shared test split. The report adds estimated totals |
+| [08 · Timings](results/screenshots/08_raw_timings.png) | Original fit, prediction, and tuning timings for three repeats per model |
 
 The coursework connection is Week 6 for partial sums and the shuffle,
 Week 7 for reproducible hashing, Week 8 for broadcast parameters and

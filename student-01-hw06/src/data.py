@@ -1,3 +1,4 @@
+from hashlib import sha256
 from time import perf_counter
 
 from pyspark.ml.feature import VectorAssembler
@@ -33,6 +34,21 @@ def split_data(frame):
     }
 
 
+def describe_test_ids(data):
+    row = data.agg(
+        F.count("*").alias("rows"),
+        F.sum("id").alias("id_sum"),
+        F.sum(F.xxhash64("id", F.lit("a")).cast("decimal(38,0)")).alias("hash_a"),
+        F.sum(F.xxhash64("id", F.lit("b")).cast("decimal(38,0)")).alias("hash_b"),
+    ).first()
+    summary = f"{row.rows}:{row.id_sum}:{row.hash_a}:{row.hash_b}"
+    return {
+        "rows": row.rows,
+        "id_sum": row.id_sum,
+        "id_fingerprint": sha256(summary.encode("ascii")).hexdigest(),
+    }
+
+
 def prepare(spark, config):
     start = perf_counter()
     frame = VectorAssembler(inputCols=FEATURES, outputCol="features").transform(
@@ -56,6 +72,8 @@ def prepare(spark, config):
     n = config["rows"]
     if sum(part["rows"] for part in profile.values()) != n:
         raise RuntimeError("Split counts do not match the generated range")
+    preparation_seconds = perf_counter() - start
+    profile["test"]["id_fingerprint"] = describe_test_ids(parts["test"])["id_fingerprint"]
     return parts, {
         "schema_version": config["schema_version"],
         "schema": frame.schema.simpleString(),
@@ -64,5 +82,5 @@ def prepare(spark, config):
         "rows": n,
         "features": FEATURES,
         "splits": profile,
-        "preparation_seconds": perf_counter() - start,
+        "preparation_seconds": preparation_seconds,
     }

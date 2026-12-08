@@ -17,12 +17,23 @@ preprocessing statistics.
 | test | 1,501,346 | 44.89% |
 
 PR-AUC was fixed as the primary metric, with a test decision threshold of
-0.5. The shared evaluator integrates the ranking curves from
-1,000 fixed probability bins. Log loss and threshold counts use
-all scores at their original precision, with probabilities clipped only for
-logarithms. Validation data guided SGD and forest tuning. Spark LogisticRegression
-used fixed parameters. Test quality uses
-the first final fit with fixed parameters on the same 1,501,346 rows.
+0.5. The shared evaluator reports binned, trapezoidal
+approximations of PR-AUC and ROC-AUC. It groups probabilities into
+1,000 equal-width bins and treats scores in the same bin as ties.
+The areas can differ from scores computed by sorting at full precision.
+Average precision uses a step-weighted sum of precision over recall increases.
+Log loss and threshold counts use individual scores, with probabilities clipped
+only for logarithms.
+
+A four-score test deliberately puts a positive and negative in the same bin
+when using 1,000 bins.
+Exact ranking with the same trapezoidal rule gives PR-AUC 0.791667 and ROC-AUC
+0.750000. Binning gives 0.666667 and 0.625000, a drop of 0.125 in each area on
+this fixture. This example demonstrates the effect of a tie created by binning.
+
+Validation data guided SGD and forest tuning. Spark LogisticRegression used
+fixed parameters. Test quality uses the first final fit for each model on the
+same 1,501,346 rows. The three models agree on the test row count and ID sum of 7,504,094,411,797. The test ID fingerprint was computed by regenerating the split from the saved configuration.
 
 ## Custom SGD
 
@@ -40,16 +51,22 @@ The cached blocks are scanned to select each batch. A smaller step
 usually needs more updates, while too large a step can oscillate. Stronger
 L2 shrinks the weights. The best validation-monitor log-loss checkpoint is
 restored, and training stops after 4 updates without
-a meaningful improvement or at 24 updates. The
+an improvement greater than 0.0002, or at
+24 updates. The
 fixed monitor contains 93,717 validation examples. Full
 validation PR-AUC selects the configuration.
 
-| Step | L2 | Updates | Validation PR-AUC | Validation log loss | Fit (s) |
-|---:|---:|---:|---:|---:|---:|
-| 0.25 | 0.001 | 24 | 0.9230 | 0.6282 | 18.54 |
-| 1 | 0.001 | 24 | 0.9298 | 0.5168 | 16.35 |
-| 3 | 0.001 | 24 | 0.9300 | 0.4045 | 18.02 |
-| 3 | 0.03 | 24 | 0.9296 | 0.5112 | 17.27 |
+| Step | L2 | Updates | Validation PR-AUC | Validation log loss | Fit (s) | Stop reason |
+|---:|---:|---:|---:|---:|---:|---|
+| 0.25 | 0.001 | 24 | 0.9230 | 0.6282 | 18.54 | `max_iter` |
+| 1 | 0.001 | 24 | 0.9298 | 0.5168 | 16.35 | `max_iter` |
+| 3 | 0.001 | 24 | 0.9300 | 0.4045 | 18.02 | `max_iter` |
+| 3 | 0.03 | 24 | 0.9296 | 0.5112 | 17.27 | `max_iter` |
+
+In this experiment, 4 of 4 SGD trials reached the
+24-update cap. A separate 1,000-row automated test
+triggers validation patience after three updates and checks the returned
+checkpoint against the minimum validation loss.
 
 The selected SGD configuration was rate=3.0, l2=0.001.
 It restored step 24 and stopped at step
@@ -84,24 +101,41 @@ shuffle still exercises Spark's stages within one host.
 [Spark's histogram merge implementation](https://github.com/apache/spark/blob/v4.0.1/mllib/src/main/scala/org/apache/spark/ml/tree/impl/RandomForest.scala)
 
 The selected forest has 8 trees and realized depths
-[5, 5, 5, 5, 5, 5, 5, 5]. Its impurity-based importances are x1 0.302, x2 0.120, x3 0.578, x4 0.000, x5 0.000.
+[5, 5, 5, 5, 5, 5, 5, 5]. Its impurity-based importances are x1 0.301803, x2 0.119933, x3 0.578025, x4 0.000000, x5 0.000239.
 These values can favor features with more available splits and divide or
-shift credit between correlated features. They do not measure causal effects.
+shift credit between correlated features. They describe the fitted forest and
+cannot establish causal effects.
 
 ## Test results and cost
 
-| Model | Parameters | PR-AUC | ROC-AUC | Log loss | Accuracy | Precision | Recall | Fit median (s) | Predict median (s) | Tuning (s) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Custom SGD | rate=3.0, l2=0.001 | 0.9299 | 0.9443 | 0.4045 | 0.8581 | 0.8709 | 0.8029 | 16.97 | 0.15 | 71.33 |
-| Spark LogisticRegression | regParam=0.001, maxIter=40 | 0.9300 | 0.9445 | 0.3135 | 0.8619 | 0.8536 | 0.8357 | 7.81 | 0.50 | 0.00 |
-| Spark Random Forest | numTrees=8, maxDepth=5, maxBins=16, featureSubsetStrategy=sqrt | 0.9620 | 0.9682 | 0.2498 | 0.9087 | 0.8999 | 0.8964 | 20.33 | 1.02 | 131.08 |
+| Model | Parameters | PR-AUC | ROC-AUC | Log loss | Accuracy | Precision | Recall | Fit median (s) | Predict median (s) | Tuning (s) | Estimated total (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Custom SGD | rate=3.0, l2=0.001 | 0.9299 | 0.9443 | 0.4045 | 0.8581 | 0.8709 | 0.8029 | 16.97 | 0.15 | 71.33 | 134.78 |
+| Spark LogisticRegression | regParam=0.001, maxIter=40 | 0.9300 | 0.9445 | 0.3135 | 0.8619 | 0.8536 | 0.8357 | 7.81 | 0.50 | 0.00 | 40.31 |
+| Spark Random Forest | numTrees=8, maxDepth=5, maxBins=16, featureSubsetStrategy=sqrt | 0.9620 | 0.9682 | 0.2498 | 0.9087 | 0.8999 | 0.8964 | 20.33 | 1.02 | 131.08 | 170.02 |
 
-Each time median comes from 3 final fits on cached inputs.
-[Raw measurements](results/raw_measurements.csv) separate fitting, forced prediction
-materialization, and grid-wall time. SGD fit includes validation monitoring.
-Spark LogisticRegression used fixed parameters, so its tuning cost is zero.
-Shared data preparation took 17.60 s and creating
-the SGD blocks and monitor took 28.73 s.
+Each time median comes from 3 final repeats on cached inputs.
+Tuning time covers the parameter search, including trial fits and validation
+scoring. Spark LogisticRegression performed no parameter search. Its fixed
+configuration had one preliminary fit and validation pass, which took
+14.40 s and is counted separately
+in the total.
+
+**Estimated total** sums the measured stages for starting with the source and
+scoring one batch. Each model is charged 17.60 s
+for shared preparation (row generation, feature assembly, splitting, and
+caching), its own preparation, the tuning or fixed trial, one median final
+fit, and one median prediction pass. SGD adds
+28.73 s to prepare its blocks and validation
+monitor. Its fitting time includes validation monitoring. Spark startup,
+test metric aggregation, fingerprint verification, and deployment are outside
+the measured stages. The 60 s selection budget
+applies to the candidate fit time.
+
+The timing CSV keeps the original per-repeat values. It also records the
+one-time components and an estimated total using each repeat's fit and
+prediction times. [Raw measurements](results/raw_measurements.csv)
+
 Spark 4.0.1 ran with `local[4]`, one JVM executor,
 up to 4 Python worker task slots, a
 4g heap, and 24 partitions per input split.
@@ -150,4 +184,4 @@ These images document the submitted 10-million-row run.
 
 - Reproducibility and data splits. [Saved test log](results/screenshots/01_tests.png), [completed experiment](results/screenshots/02_full_run.png), [data profile](results/screenshots/03_data_profile.png).
 - Model training and Spark execution. [Full-run SGD learning curve](results/learning_curve.png), [forest validation grid in the terminal](results/screenshots/05_forest_tuning.png), [forest shuffle metrics](results/screenshots/06_forest_shuffle.png).
-- Test quality and measured cost. [Three-model comparison](results/screenshots/07_model_comparison.png), [individual timing runs](results/screenshots/08_raw_timings.png), [raw timings CSV](results/raw_measurements.csv).
+- Test quality and measured cost. [Original three-model comparison](results/screenshots/07_model_comparison.png), [original individual timings](results/screenshots/08_raw_timings.png), [timings CSV with total estimates](results/raw_measurements.csv).

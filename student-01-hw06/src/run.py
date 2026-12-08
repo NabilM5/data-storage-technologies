@@ -1,4 +1,5 @@
 import argparse
+import json
 import math
 import os
 import platform
@@ -12,7 +13,7 @@ from pyspark.sql import functions as F
 
 from src import distributed_logreg as sgd
 from src import train_random_forest as forest
-from src.data import FEATURES, bucket, prepare
+from src.data import FEATURES, bucket, describe_test_ids, generate, prepare, split_data
 from src.evaluate import quality, scored, time_predictions
 from src.settings import ROOT, load_config, save_csv, save_json, start_spark
 
@@ -106,6 +107,8 @@ def experiment(method, parts, profile, spark, config, out):
 
 def final_runs(method, parts, profile, spark, config, out, selection, blocks, monitor):
     params = selection["chosen"]["parameters"]
+    test = parts["test"]
+    test_profile = profile["splits"]["test"]
     measurements = []
     context = spark.sparkContext
     for repeat in range(1, config["repeats"] + 1):
@@ -122,7 +125,7 @@ def final_runs(method, parts, profile, spark, config, out, selection, blocks, mo
             save_csv(out / "forest_stages.csv", forest.capture_stages(context, group))
 
         prediction_time, metrics = time_predictions(
-            predict(parts["test"]), profile["splits"]["test"]["rows"], config, repeat == 1
+            predict(test), test_profile["rows"], config, repeat == 1
         )
         if repeat == 1:
             test_metrics, model_details = metrics, details
@@ -138,7 +141,8 @@ def final_runs(method, parts, profile, spark, config, out, selection, blocks, mo
         "parameters": params,
         "model": model_details,
         "test": test_metrics,
-        "test_id_sum": profile["splits"]["test"]["id_sum"],
+        "test_id_sum": test_profile["id_sum"],
+        "test_id_fingerprint": test_profile["id_fingerprint"],
         "configuration": config,
         "fit_median_seconds": median(row["fit_seconds"] for row in measurements),
         "prediction_median_seconds": median(row["prediction_seconds"] for row in measurements),
@@ -147,7 +151,7 @@ def final_runs(method, parts, profile, spark, config, out, selection, blocks, mo
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=("prepare", *METHODS))
+    parser.add_argument("--only", choices=("prepare", "verify", *METHODS))
     parser.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
     config = load_config()
@@ -156,9 +160,19 @@ def main():
         config.update(rows=20_000, repeats=1, partitions=4, cores=2, driver_memory="1g")
         config["sgd"]["max_iter"] = 4
         out = out / "smoke"
+    if args.only == "verify":
+        saved = json.loads((out / "metrics.json").read_text())
+        config = saved["models"]["sgd"]["configuration"]
     out.mkdir(exist_ok=True, parents=True)
     spark = start_spark(config)
     try:
+        if args.only == "verify":
+            test = split_data(generate(spark, config))["test"]
+            identity = describe_test_ids(test)
+            if any(saved["test_split"].get(key) != value for key, value in identity.items()):
+                raise ValueError("Regenerated test IDs differ from the saved test identity")
+            print(json.dumps(identity, indent=2))
+            return
         parts, profile = prepare(spark, config)
         save_json(out / "data_profile.json", profile)
         save_json(out / "environment.json", {

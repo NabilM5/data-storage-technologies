@@ -2,18 +2,19 @@ import numpy as np
 import pytest
 from pyspark.sql import functions as F
 
-from src.data import generate, split_data
+from src.data import describe_test_ids, generate, split_data
 from src.distributed_logreg import (
     fit,
     gradient,
     initial_parameters,
     make_blocks,
     objective,
+    predict,
     sigmoid,
     step,
 )
 from src.settings import load_config, start_spark
-from src.evaluate import auc
+from src.evaluate import auc, quality
 
 
 X = np.array([[0.3, -1.0], [1.2, 0.5], [-0.7, 0.9], [0.0, -0.4]])
@@ -89,6 +90,17 @@ def test_splits_are_disjoint(spark):
     ).first() == (1000, 1000)
 
 
+def test_id_fingerprint_is_stable_and_distinguishes_equal_sums(spark):
+    first = spark.createDataFrame([(1,), (4,)], ["id"])
+    second = spark.createDataFrame([(2,), (3,)], ["id"])
+    identity = describe_test_ids(first)
+    other = describe_test_ids(second)
+    assert identity == describe_test_ids(first.orderBy(F.desc("id")).repartition(3))
+    assert identity["rows"] == other["rows"] == 2
+    assert identity["id_sum"] == other["id_sum"] == 5
+    assert identity["id_fingerprint"] != other["id_fingerprint"]
+
+
 def test_nonfinite_update_has_diagnostic():
     with pytest.raises(FloatingPointError, match="Non-finite"):
         step(PARAMS, (np.full(3, np.inf), 1.0, 1), rate=0.5, l2=0.01)
@@ -96,6 +108,21 @@ def test_nonfinite_update_has_diagnostic():
 
 def test_perfect_ranking_has_unit_auc():
     assert auc([(900, 2, 0), (100, 0, 3)], 2, 3) == (1.0, 1.0)
+
+
+def test_binned_auc_against_exact_ranking(spark):
+    scores = spark.createDataFrame(
+        [(1.0, 0.9009), (0.0, 0.9001), (1.0, 0.7), (0.0, 0.2)], ["label", "score"]
+    )
+    result = quality(scores, {"auc_bins": 1000}, thresholds=[0.9005])
+
+    # Exact order gives PR 1/2 + (1/2 + 2/3)/4 and ranks 3 of 4 pairs correctly.
+    exact_pr = 19 / 24
+    exact_roc = 3 / 4
+    assert result["pr_auc"] == pytest.approx(exact_pr - 0.125)
+    assert result["roc_auc"] == pytest.approx(exact_roc - 0.125)
+    assert result["thresholds"][0]["precision"] == 1.0
+    assert result["thresholds"][0]["recall"] == 0.5
 
 
 @pytest.mark.parametrize(
@@ -119,5 +146,7 @@ def test_fit_stops_and_restores_best_checkpoint(
     assert stop_reason == reason
     assert len(history) == expected_updates
     assert best == min(history, key=lambda row: row["validation_loss"])["iteration"]
+    restored_loss = quality(predict(parts["validation"], weights), config)["log_loss"]
+    assert restored_loss == pytest.approx(history[best - 1]["validation_loss"])
     assert all(row["batch_rows"] > 0 for row in history)
     assert np.isfinite(weights).all()

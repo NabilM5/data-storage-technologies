@@ -7,7 +7,8 @@
     "positives": 673902,
     "positive_share": 0.44886521827746567,
     "id_sum": 7504094411797,
-    "partitions": 24
+    "partitions": 24,
+    "id_fingerprint": "eb7df60958554a9a588bb060dfec677ec597912b4e62dac564f54a956e218309"
   },
   "threshold": 0.5,
   "models": {

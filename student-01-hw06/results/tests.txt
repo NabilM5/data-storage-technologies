@@ -1,4 +1,4 @@
-..........                                                               [100%]
+............                                                             [100%]
 ================================ tests coverage ================================
 _______________ coverage: platform darwin, python 3.13.1-final-0 _______________
 
@@ -7,4 +7,4 @@ Name                        Stmts   Miss  Cover
 src/distributed_logreg.py      92     12    87%
 -----------------------------------------------
 TOTAL                          92     12    87%
-10 passed in 11.93s
+12 passed in 11.85s

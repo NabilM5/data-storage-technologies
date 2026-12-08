@@ -47,10 +47,32 @@ def build_report(out):
     if any(model["configuration"] != config or model["test"]["rows"] != test["rows"]
            or model["test_id_sum"] != test["id_sum"] for model in models.values()):
         raise ValueError("Run all three models with the same configuration and test split")
+    fingerprints = {model.get("test_id_fingerprint") for model in models.values()}
+    fingerprint = test.get("id_fingerprint")
+    if fingerprints != {None} and (not fingerprint or fingerprints != {fingerprint}):
+        raise ValueError("The model test ID fingerprints must match the data profile")
+    split_check = f"The three models agree on the test row count and ID sum of {test['id_sum']:,}."
+    if fingerprints != {None}:
+        split_check += " Each model also records the matching test ID fingerprint."
+    elif fingerprint:
+        split_check += " The test ID fingerprint was computed by regenerating the split from the saved configuration."
+
     measurements = []
+    setup_costs = {}
     for method in METHODS:
+        model = models[method]
+        setup = {
+            "shared_preparation_seconds": profile["preparation_seconds"],
+            "method_preparation_seconds": model["method_preparation_seconds"],
+            "fixed_trial_seconds": model["chosen"]["trial_seconds"] if model["trials"] == 1 else 0.0,
+        }
+        setup_costs[method] = setup
         with (out / f"{method}_measurements.csv").open() as file:
-            measurements.extend(csv.DictReader(file))
+            for row in csv.DictReader(file):
+                total = sum(setup.values()) + sum(
+                    float(row[key]) for key in ("fit_seconds", "prediction_seconds", "tuning_seconds")
+                )
+                measurements.append(row | setup | {"estimated_total_seconds": total})
     save_csv(out / "raw_measurements.csv", measurements)
 
     eligible = [method for method in METHODS
@@ -80,21 +102,27 @@ def build_report(out):
         metrics = model["test"]
         cutoff = next(row for row in metrics["thresholds"] if row["threshold"] == config["threshold"])
         params = format_parameters(model["parameters"], params_keys[method])
+        estimate = (
+            sum(setup_costs[method].values()) + model["tuning_seconds"]
+            + model["fit_median_seconds"] + model["prediction_median_seconds"]
+        )
         model_rows.append(
             f"| {name} | {params} | {metrics['pr_auc']:.4f} | {metrics['roc_auc']:.4f} | "
             f"{metrics['log_loss']:.4f} | {cutoff['accuracy']:.4f} | {cutoff['precision']:.4f} | "
             f"{cutoff['recall']:.4f} | {model['fit_median_seconds']:.2f} | "
-            f"{model['prediction_median_seconds']:.2f} | {model['tuning_seconds']:.2f} |"
+            f"{model['prediction_median_seconds']:.2f} | {model['tuning_seconds']:.2f} | {estimate:.2f} |"
         )
         for row in metrics["thresholds"]:
             threshold_rows.append(
                 f"| {name} | {row['threshold']:.1f} | {row['precision']:.4f} | {row['recall']:.4f} |"
             )
-    for row in read_json(out, "sgd_trials.json"):
+    sgd_trials = read_json(out, "sgd_trials.json")
+    for row in sgd_trials:
         p, metrics, details = row["parameters"], row["validation"], row["details"]
         study_rows.append(
             f"| {p['rate']:g} | {p['l2']:g} | {details['iterations']} | "
-            f"{metrics['pr_auc']:.4f} | {metrics['log_loss']:.4f} | {row['fit_seconds']:.2f} |"
+            f"{metrics['pr_auc']:.4f} | {metrics['log_loss']:.4f} | {row['fit_seconds']:.2f} | "
+            f"`{details['stop_reason']}` |"
         )
     for feature in profile["features"]:
         a = models["sgd"]["model"]["coefficients"][feature]
@@ -102,7 +130,7 @@ def build_report(out):
         coefficient_rows.append(f"| {feature} | {a:+.4f} | {b:+.4f} |")
 
     trees = models["forest"]["model"]
-    importances = ", ".join(f"{name} {value:.3f}" for name, value in trees["feature_importances"].items())
+    importances = ", ".join(f"{name} {value:.6f}" for name, value in trees["feature_importances"].items())
     with (out / "forest_stages.csv").open() as file:
         stages = list(csv.DictReader(file))
     histogram = [
@@ -115,6 +143,7 @@ def build_report(out):
     names = ", ".join(sorted({row["name"].split(" at ")[0] for row in stages}))
     sgd = models["sgd"]
     lr = models["spark_lr"]
+    at_limit = sum(trial["details"]["stop_reason"] == "max_iter" for trial in sgd_trials)
     with (out / "learning_curve.csv").open() as file:
         history = list(csv.DictReader(file))
     first_loss = float(history[0]["validation_loss"])
@@ -154,12 +183,23 @@ preprocessing statistics.
 {chr(10).join(profile_rows)}
 
 PR-AUC was fixed as the primary metric, with a test decision threshold of
-{config['threshold']}. The shared evaluator integrates the ranking curves from
-{config['auc_bins']:,} fixed probability bins. Log loss and threshold counts use
-all scores at their original precision, with probabilities clipped only for
-logarithms. Validation data guided SGD and forest tuning. Spark LogisticRegression
-used fixed parameters. Test quality uses
-the first final fit with fixed parameters on the same {test['rows']:,} rows.
+{config['threshold']}. The shared evaluator reports binned, trapezoidal
+approximations of PR-AUC and ROC-AUC. It groups probabilities into
+{config['auc_bins']:,} equal-width bins and treats scores in the same bin as ties.
+The areas can differ from scores computed by sorting at full precision.
+Average precision uses a step-weighted sum of precision over recall increases.
+Log loss and threshold counts use individual scores, with probabilities clipped
+only for logarithms.
+
+A four-score test deliberately puts a positive and negative in the same bin
+when using 1,000 bins.
+Exact ranking with the same trapezoidal rule gives PR-AUC 0.791667 and ROC-AUC
+0.750000. Binning gives 0.666667 and 0.625000, a drop of 0.125 in each area on
+this fixture. This example demonstrates the effect of a tie created by binning.
+
+Validation data guided SGD and forest tuning. Spark LogisticRegression used
+fixed parameters. Test quality uses the first final fit for each model on the
+same {test['rows']:,} rows. {split_check}
 
 ## Custom SGD
 
@@ -177,13 +217,19 @@ The cached blocks are scanned to select each batch. A smaller step
 usually needs more updates, while too large a step can oscillate. Stronger
 L2 shrinks the weights. The best validation-monitor log-loss checkpoint is
 restored, and training stops after {config['sgd']['patience']} updates without
-a meaningful improvement or at {config['sgd']['max_iter']} updates. The
+an improvement greater than {config['sgd']['min_delta']:g}, or at
+{config['sgd']['max_iter']} updates. The
 fixed monitor contains {sgd['monitor_rows']:,} validation examples. Full
 validation PR-AUC selects the configuration.
 
-| Step | L2 | Updates | Validation PR-AUC | Validation log loss | Fit (s) |
-|---:|---:|---:|---:|---:|---:|
+| Step | L2 | Updates | Validation PR-AUC | Validation log loss | Fit (s) | Stop reason |
+|---:|---:|---:|---:|---:|---:|---|
 {chr(10).join(study_rows)}
+
+In this experiment, {at_limit} of {len(sgd_trials)} SGD trials reached the
+{config['sgd']['max_iter']}-update cap. A separate 1,000-row automated test
+triggers validation patience after three updates and checks the returned
+checkpoint against the minimum validation loss.
 
 The selected SGD configuration was {format_parameters(sgd['parameters'], params_keys['sgd'])}.
 It restored step {sgd['model']['best_iteration']} and stopped at step
@@ -220,20 +266,37 @@ shuffle still exercises Spark's stages within one host.
 The selected forest has {trees['num_trees']} trees and realized depths
 {trees['tree_depths']}. Its impurity-based importances are {importances}.
 These values can favor features with more available splits and divide or
-shift credit between correlated features. They do not measure causal effects.
+shift credit between correlated features. They describe the fitted forest and
+cannot establish causal effects.
 
 ## Test results and cost
 
-| Model | Parameters | PR-AUC | ROC-AUC | Log loss | Accuracy | Precision | Recall | Fit median (s) | Predict median (s) | Tuning (s) |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Model | Parameters | PR-AUC | ROC-AUC | Log loss | Accuracy | Precision | Recall | Fit median (s) | Predict median (s) | Tuning (s) | Estimated total (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 {chr(10).join(model_rows)}
 
-Each time median comes from {config['repeats']} final fits on cached inputs.
-[Raw measurements]({prefix}raw_measurements.csv) separate fitting, forced prediction
-materialization, and grid-wall time. SGD fit includes validation monitoring.
-Spark LogisticRegression used fixed parameters, so its tuning cost is zero.
-Shared data preparation took {profile['preparation_seconds']:.2f} s and creating
-the SGD blocks and monitor took {sgd['method_preparation_seconds']:.2f} s.
+Each time median comes from {config['repeats']} final repeats on cached inputs.
+Tuning time covers the parameter search, including trial fits and validation
+scoring. Spark LogisticRegression performed no parameter search. Its fixed
+configuration had one preliminary fit and validation pass, which took
+{setup_costs['spark_lr']['fixed_trial_seconds']:.2f} s and is counted separately
+in the total.
+
+**Estimated total** sums the measured stages for starting with the source and
+scoring one batch. Each model is charged {profile['preparation_seconds']:.2f} s
+for shared preparation (row generation, feature assembly, splitting, and
+caching), its own preparation, the tuning or fixed trial, one median final
+fit, and one median prediction pass. SGD adds
+{sgd['method_preparation_seconds']:.2f} s to prepare its blocks and validation
+monitor. Its fitting time includes validation monitoring. Spark startup,
+test metric aggregation, fingerprint verification, and deployment are outside
+the measured stages. The {config['fit_budget_seconds']} s selection budget
+applies to the candidate fit time.
+
+The timing CSV keeps the original per-repeat values. It also records the
+one-time components and an estimated total using each repeat's fit and
+prediction times. [Raw measurements]({prefix}raw_measurements.csv)
+
 Spark {environment['spark']} ran with `{environment['master']}`, one JVM executor,
 up to {environment['python_task_slots']} Python worker task slots, a
 {environment['driver_memory']} heap, and {environment['partitions']} partitions per input split.
@@ -272,7 +335,7 @@ These images document the submitted 10-million-row run.
 
 - Reproducibility and data splits. [Saved test log](results/screenshots/01_tests.png), [completed experiment](results/screenshots/02_full_run.png), [data profile](results/screenshots/03_data_profile.png).
 - Model training and Spark execution. [Full-run SGD learning curve](results/learning_curve.png), [forest validation grid in the terminal](results/screenshots/05_forest_tuning.png), [forest shuffle metrics](results/screenshots/06_forest_shuffle.png).
-- Test quality and measured cost. [Three-model comparison](results/screenshots/07_model_comparison.png), [individual timing runs](results/screenshots/08_raw_timings.png), [raw timings CSV](results/raw_measurements.csv).
+- Test quality and measured cost. [Original three-model comparison](results/screenshots/07_model_comparison.png), [original individual timings](results/screenshots/08_raw_timings.png), [timings CSV with total estimates](results/raw_measurements.csv).
 """
     path.write_text(report, encoding="utf-8")
 

@@ -12,6 +12,7 @@ def scored(model, frame):
 
 
 def auc(histogram, positive_count, negative_count):
+    """Integrate PR and ROC curves by trapezoids over descending score buckets."""
     if not positive_count or not negative_count:
         raise ValueError("AUC needs both classes")
     tp = fp = pr_auc = roc_auc = recall = fpr = 0.0
