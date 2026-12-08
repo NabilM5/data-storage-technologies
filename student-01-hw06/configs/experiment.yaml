@@ -1,0 +1,34 @@
+schema_version: week09-v1
+rows: 10000000
+seed: 42
+partitions: 24
+cores: 4
+driver_memory: 4g
+selection_metric: pr_auc
+threshold: 0.5
+thresholds: [0.3, 0.5, 0.7]
+auc_bins: 1000
+repeats: 3
+fit_budget_seconds: 60
+sgd:
+  batches: 4
+  max_iter: 24
+  patience: 4
+  min_delta: 0.0002
+  monitor_modulus: 16
+  grid:
+    - {rate: 0.25, l2: 0.001}
+    - {rate: 1.0, l2: 0.001}
+    - {rate: 3.0, l2: 0.001}
+    - {rate: 3.0, l2: 0.03}
+spark_lr:
+  maxIter: 40
+  tol: 0.000001
+forest:
+  subsamplingRate: 0.5
+  maxBins: 16
+  maxMemoryInMB: 128
+  grid:
+    numTrees: [4, 8]
+    maxDepth: [3, 5]
+    featureSubsetStrategy: [sqrt, all]

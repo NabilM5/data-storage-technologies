@@ -1,0 +1,38 @@
+{
+  "schema_version": "week09-v1",
+  "schema": "struct<id:bigint,x1:double,x2:double,x3:double,x4:double,x5:double,label:double,split:string,batch:bigint,features:vector>",
+  "generator": "Week 9 slide 6, Spark xxhash64 default seed 42",
+  "seed": 42,
+  "rows": 10000000,
+  "features": [
+    "x1",
+    "x2",
+    "x3",
+    "x4",
+    "x5"
+  ],
+  "splits": {
+    "train": {
+      "rows": 6998732,
+      "positives": 3140601,
+      "positive_share": 0.44873857150123764,
+      "id_sum": 34993430660519,
+      "partitions": 24
+    },
+    "validation": {
+      "rows": 1499922,
+      "positives": 673033,
+      "positive_share": 0.44871199969065056,
+      "id_sum": 7502469927684,
+      "partitions": 24
+    },
+    "test": {
+      "rows": 1501346,
+      "positives": 673902,
+      "positive_share": 0.44886521827746567,
+      "id_sum": 7504094411797,
+      "partitions": 24
+    }
+  },
+  "preparation_seconds": 17.603747291999753
+}

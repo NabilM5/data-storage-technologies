@@ -1,0 +1,13 @@
+{
+  "spark": "4.0.1",
+  "java": "21.0.7",
+  "python": "3.13.1",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "master": "local[4]",
+  "executor_processes": 1,
+  "python_task_slots": 4,
+  "driver_memory": "4g",
+  "partitions": 24,
+  "spark_ui": "http://localhost:4040",
+  "openblas_threads": "1"
+}
