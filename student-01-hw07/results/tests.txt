@@ -1,0 +1,22 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.1, pytest-8.4.2, pluggy-1.7.0 -- ./.venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+collecting ... collected 14 items
+
+tests/test_recommender.py::test_split_borders_and_short_histories PASSED [  7%]
+tests/test_recommender.py::test_same_time_is_ordered_by_movie_id PASSED  [ 14%]
+tests/test_recommender.py::test_wrong_split_is_found PASSED              [ 21%]
+tests/test_recommender.py::test_seen_movies_are_not_recommended PASSED   [ 28%]
+tests/test_recommender.py::test_rank_goes_from_1_to_10_without_repeats PASSED [ 35%]
+tests/test_recommender.py::test_second_run_gives_the_same_order PASSED   [ 42%]
+tests/test_recommender.py::test_equal_scores_are_ordered_by_movie_id PASSED [ 50%]
+tests/test_recommender.py::test_popularity_order_and_minimum PASSED      [ 57%]
+tests/test_recommender.py::test_unknown_user_gets_the_fallback_list PASSED [ 64%]
+tests/test_recommender.py::test_short_als_list_is_filled PASSED          [ 71%]
+tests/test_recommender.py::test_metrics_by_hand PASSED                   [ 78%]
+tests/test_recommender.py::test_empty_group_has_no_metrics PASSED        [ 85%]
+tests/test_recommender.py::test_dropped_rows_are_counted PASSED          [ 92%]
+tests/test_recommender.py::test_fast_run_wins_when_quality_is_close PASSED [100%]
+
+============================= 14 passed in 22.13s ==============================

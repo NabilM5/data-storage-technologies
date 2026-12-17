@@ -1,0 +1,44 @@
+{
+  "ALS": {
+    "test_users": 138493,
+    "users_without_relevant": 4493,
+    "users_with_list": 138493,
+    "users_with_full_list": 138493,
+    "users_with_short_list": 0,
+    "users_without_list": 0,
+    "movies_shown": 8265,
+    "movies_in_catalog": 27278,
+    "user_coverage": 1.0,
+    "list_coverage": 1.0,
+    "catalog_coverage": 0.30299142165847937,
+    "seen_movies_in_lists": 0
+  },
+  "Popularity": {
+    "test_users": 138493,
+    "users_without_relevant": 4493,
+    "users_with_list": 138493,
+    "users_with_full_list": 138493,
+    "users_with_short_list": 0,
+    "users_without_list": 0,
+    "movies_shown": 313,
+    "movies_in_catalog": 27278,
+    "user_coverage": 1.0,
+    "list_coverage": 1.0,
+    "catalog_coverage": 0.011474448273333823,
+    "seen_movies_in_lists": 0
+  },
+  "ALS + fallback": {
+    "test_users": 138493,
+    "users_without_relevant": 4493,
+    "users_with_list": 138493,
+    "users_with_full_list": 138493,
+    "users_with_short_list": 0,
+    "users_without_list": 0,
+    "movies_shown": 8265,
+    "movies_in_catalog": 27278,
+    "user_coverage": 1.0,
+    "list_coverage": 1.0,
+    "catalog_coverage": 0.30299142165847937,
+    "seen_movies_in_lists": 0
+  }
+}

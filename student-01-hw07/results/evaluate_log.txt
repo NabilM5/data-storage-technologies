@@ -1,0 +1,15 @@
+Rating error on test: {'rows': 3065347, 'predicted_rows': 3055865, 'dropped_rows': 9482, 'dropped_share': 0.00309328764410685, 'rmse': 0.8230141417722239, 'mae': 0.6340242985128945}
+        method    P@10    R@10  MAP@10  user_coverage  list_coverage  catalog_coverage  top10_seconds
+           ALS 0.01272 0.02045 0.00751            1.0            1.0           0.30299       80.80269
+    Popularity 0.03745 0.05362 0.02630            1.0            1.0           0.01147       88.21977
+ALS + fallback 0.01272 0.02045 0.00751            1.0            1.0           0.30299      171.43618
+ group         method  users  users_with_relevant    P@10    R@10  MAP@10  list_coverage
+  cold            ALS      0                    0     n/a     n/a     n/a            n/a
+  cold ALS + fallback      0                    0     n/a     n/a     n/a            n/a
+  cold     Popularity      0                    0     n/a     n/a     n/a            n/a
+enough            ALS 114471               112127 0.01369 0.01832 0.00685            1.0
+enough ALS + fallback 114471               112127 0.01369 0.01832 0.00685            1.0
+enough     Popularity 114471               112127 0.04062 0.04645 0.02482            1.0
+  rare            ALS  24022                21873 0.00808 0.03137 0.01090            1.0
+  rare ALS + fallback  24022                21873 0.00808 0.03137 0.01090            1.0
+  rare     Popularity  24022                21873 0.02232 0.09036 0.03388            1.0

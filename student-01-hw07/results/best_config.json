@@ -1,0 +1,10 @@
+{
+  "name": "rank128_reg0.05_iter20",
+  "rank": 128,
+  "regParam": 0.05,
+  "maxIter": 20,
+  "seed": 42,
+  "valid_p10": 0.015014477265998952,
+  "valid_rmse": 0.7911688309109456,
+  "fit_seconds": 767.8585977500188
+}

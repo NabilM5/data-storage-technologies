@@ -1,0 +1,79 @@
+{
+  "duplicates_removed": 0,
+  "parts": {
+    "all": {
+      "rows": 20000263,
+      "users": 138493,
+      "movies": 26744
+    },
+    "train": {
+      "rows": 13939850,
+      "users": 138493,
+      "movies": 20668
+    },
+    "valid": {
+      "rows": 2995066,
+      "users": 138493,
+      "movies": 20423
+    },
+    "test": {
+      "rows": 3065347,
+      "users": 138493,
+      "movies": 24435
+    }
+  },
+  "users_without_valid": 0,
+  "users_without_test": 0,
+  "cold_start": {
+    "valid": {
+      "users": {
+        "total": 138493,
+        "cold": 0,
+        "cold_share": 0.0,
+        "cold_rows": 0
+      },
+      "movies": {
+        "total": 20423,
+        "cold": 2224,
+        "cold_share": 0.10889683200313373,
+        "cold_rows": 3042
+      }
+    },
+    "test": {
+      "users": {
+        "total": 138493,
+        "cold": 0,
+        "cold_share": 0.0,
+        "cold_rows": 0
+      },
+      "movies": {
+        "total": 24435,
+        "cold": 5192,
+        "cold_share": 0.21248209535502352,
+        "cold_rows": 9482
+      }
+    }
+  },
+  "checks": {
+    "rows_before": 20000263,
+    "rows_after": 20000263,
+    "common_rows_train_valid": 0,
+    "common_rows_train_test": 0,
+    "common_rows_valid_test": 0,
+    "order_train_valid": {
+      "users_checked": 138493,
+      "wrong_order": 0,
+      "same_time_on_border": 35787
+    },
+    "order_valid_test": {
+      "users_checked": 138493,
+      "wrong_order": 0,
+      "same_time_on_border": 33023
+    },
+    "order_train_test": {
+      "users_checked": 138493,
+      "wrong_order": 0,
+      "same_time_on_border": 1157
+    }
+  }
+}

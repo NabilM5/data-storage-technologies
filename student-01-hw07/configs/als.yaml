@@ -1,0 +1,44 @@
+# The grid, the choice rule and the metrics were fixed before the training runs.
+
+# Spark
+cores: 6
+driver_memory: 3g
+partitions: 24
+
+# Split by time inside each user (70 / 15 / 15)
+train_end_percent: 70
+valid_end_percent: 85
+
+# Metrics
+k: 10
+relevant_rating: 4.0
+
+# ALS, the same for every run
+als:
+  implicitPrefs: false
+  nonnegative: false
+  coldStartStrategy: drop
+  checkpointInterval: 2
+  seed: 42
+
+# Step 1: all pairs of rank and regParam with first_max_iter (6 runs).
+# Step 2: the best pairs by validation P@10 with second_max_iter (2 runs).
+# The biggest rank goes first, so a lack of memory is seen early.
+ranks: [128, 64, 32]
+reg_params: [0.05, 0.1]
+first_max_iter: 10
+second_max_iter: 20
+second_step_pairs: 2
+
+# Choice: among runs with P@10 and list coverage within 2% of the best,
+# take the one with the shortest fit.
+choice_tolerance: 0.02
+
+# Top 10
+candidates: 100
+min_ratings: 20
+
+# User groups by number of training ratings: 0 = cold, 1-19 = rare, 20+ = enough
+rare_history: 20
+# MovieLens ids start from 1, so user 0 is a new user
+new_user_id: 0
