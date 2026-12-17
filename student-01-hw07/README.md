@@ -67,6 +67,8 @@ The last command prints the final comparison table and saves it to
 | [src/evaluate.py](src/evaluate.py) | RMSE, MAE, P@10, R@10, MAP@10, coverage, user groups |
 | [tests/test_recommender.py](tests/test_recommender.py) | 14 tests on small data |
 
+## Evidence
+
 | Result | What is inside |
 |---|---|
 | `results/split_profile.json`, `split_example.csv` | Sizes of the parts, checks, cold start, the split of one user |
@@ -80,21 +82,23 @@ The last command prints the final comparison table and saves it to
 | `results/top10_seconds.json` | Time of building the lists for each method |
 | `results/environment.json`, `tests.txt`, `evaluate_log.txt` | Versions, Spark settings, output of the tests and of the last step |
 
-## Screenshots
+### Screenshots
 
-| Screenshot | What it shows |
+These images document the submitted run on all 20 million ratings.
+
+| Evidence | What it shows |
 |---|---|
-| [01 · Tests](results/screenshots/01_tests.png) | Live run: 14 tests passed on Java 21 |
-| [02 · Split example](results/screenshots/02_split_example.png) | User 36: 14 train, 3 valid and 3 test ratings in time order |
-| [03 · Split checks](results/screenshots/03_split_checks.png) | Same number of rows before and after, no common rows, no wrong order, cold start counts |
-| [04 · ALS runs](results/screenshots/04_als_runs.png) | All 8 runs: validation quality, coverage, time and factor size |
-| [05 · Best configuration](results/screenshots/05_best_config.png) | The chosen parameters, saved before the test metrics |
-| [06 · Top 10](results/screenshots/06_top10.png) | Live read of `top10.parquet`: columns, one user, 138,493 users |
-| [07 · Fallback](results/screenshots/07_fallback.png) | Full list for a new user, and a list cut to 4 by hand and filled to 10 |
-| [08 · Final metrics](results/screenshots/08_final_metrics.png) | Test metrics of the three methods and the user groups |
-| [09 · Coverage](results/screenshots/09_coverage.png) | ALS coverage counters, no seen movies in the lists |
+| [01 · Tests](results/screenshots/01_tests.png) | All 14 tests passed on Java 21 |
+| [02 · Split example](results/screenshots/02_split_example.png) | User 36 has 14 train, 3 valid and 3 test ratings in time order |
+| [03 · Split checks](results/screenshots/03_split_checks.png) | 20,000,263 rows before and after the split, 0 common rows, 0 users with wrong time order |
+| [04 · ALS runs](results/screenshots/04_als_runs.png) | All 8 runs finished. Validation P@10 is from 0.000009 to 0.0150, fit time from 47 to 768 seconds |
+| [05 · Best configuration](results/screenshots/05_best_config.png) | Rank 128, regParam 0.05, 20 iterations. The file was saved before the test metrics |
+| [06 · Top 10](results/screenshots/06_top10.png) | `top10.parquet` has 1,384,930 rows, 10 movies for each of 138,493 users |
+| [07 · Fallback](results/screenshots/07_fallback.png) | A new user gets 10 popular movies. A list cut to 4 by hand is filled to 10 |
+| [08 · Final metrics](results/screenshots/08_final_metrics.png) | Test RMSE 0.8230. P@10 is 0.0127 for ALS and 0.0374 for popularity |
+| [09 · Coverage](results/screenshots/09_coverage.png) | ALS shows 8,265 of 27,278 movies (30.3%), with 0 seen movies in the lists |
 
-Screenshots 02–05 and 07–09 show the saved result files of the full run.
+Screenshots 01 and 06 are live commands. The others show the saved result files.
 
 ## Data and license
 
