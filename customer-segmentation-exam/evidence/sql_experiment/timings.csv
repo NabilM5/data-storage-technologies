@@ -1,0 +1,7 @@
+variant,repeat,execution_ms,median_ms,local_hit_blocks,local_read_blocks
+before_index,1,1.883,0.717,57,0
+before_index,2,0.717,0.717,57,0
+before_index,3,0.631,0.717,57,0
+after_index,1,0.279,0.316,10,0
+after_index,2,0.361,0.316,10,0
+after_index,3,0.316,0.316,10,0

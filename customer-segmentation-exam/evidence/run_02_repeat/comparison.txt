@@ -1,0 +1,2 @@
+Repeat equivalent for 4952 customers. Segment mapping repeat -> original: {0: 0, 1: 1}
+Both models and scaling agree within relative and absolute tolerance 1e-8.

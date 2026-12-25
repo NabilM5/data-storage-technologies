@@ -1,0 +1,9 @@
+test_duplicate_and_conflict (test_pipeline.PipelineTests.test_duplicate_and_conflict) ... ok
+test_exam_windows (test_pipeline.PipelineTests.test_exam_windows) ... ok
+test_invalid_fields (test_pipeline.PipelineTests.test_invalid_fields) ... ok
+test_official_data (test_pipeline.PipelineTests.test_official_data) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.178s
+
+OK

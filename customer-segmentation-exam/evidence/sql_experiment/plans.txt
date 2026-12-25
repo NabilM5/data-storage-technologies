@@ -1,0 +1,102 @@
+SELECT 4952
+ALTER TABLE
+VACUUM
+CREATE VIEW
+before_index_warmup
+ customers | returning | revenue 
+-----------+-----------+---------
+      1489 |      1015 | 4644574
+(1 row)
+
+SELECT 1
+before_index_1
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=146.17..146.18 rows=1 width=48) (actual time=1.824..1.825 rows=1 loops=1)
+   Buffers: local hit=57
+   ->  Seq Scan on bench  (cost=0.00..131.28 rows=1489 width=16) (actual time=0.011..1.075 rows=1489 loops=1)
+         Filter: ((as_of = '2026-10-01'::date) AND (segment_id = 1))
+         Rows Removed by Filter: 3463
+         Buffers: local hit=57
+ Planning Time: 0.494 ms
+ Execution Time: 1.883 ms
+(8 rows)
+
+before_index_2
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=146.17..146.18 rows=1 width=48) (actual time=0.686..0.687 rows=1 loops=1)
+   Buffers: local hit=57
+   ->  Seq Scan on bench  (cost=0.00..131.28 rows=1489 width=16) (actual time=0.011..0.491 rows=1489 loops=1)
+         Filter: ((as_of = '2026-10-01'::date) AND (segment_id = 1))
+         Rows Removed by Filter: 3463
+         Buffers: local hit=57
+ Planning Time: 0.181 ms
+ Execution Time: 0.717 ms
+(8 rows)
+
+before_index_3
+                                                  QUERY PLAN                                                  
+--------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=146.17..146.18 rows=1 width=48) (actual time=0.604..0.604 rows=1 loops=1)
+   Buffers: local hit=57
+   ->  Seq Scan on bench  (cost=0.00..131.28 rows=1489 width=16) (actual time=0.013..0.409 rows=1489 loops=1)
+         Filter: ((as_of = '2026-10-01'::date) AND (segment_id = 1))
+         Rows Removed by Filter: 3463
+         Buffers: local hit=57
+ Planning Time: 0.313 ms
+ Execution Time: 0.631 ms
+(8 rows)
+
+CREATE INDEX
+ANALYZE
+after_index_warmup
+ customers | returning | revenue 
+-----------+-----------+---------
+      1489 |      1015 | 4644574
+(1 row)
+
+ answers_equal | benchmark_segment 
+---------------+-------------------
+ t             |                 1
+(1 row)
+
+after_index_1
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=80.95..80.97 rows=1 width=48) (actual time=0.265..0.266 rows=1 loops=1)
+   Buffers: local hit=10
+   ->  Index Only Scan using bench_cover on bench  (cost=0.28..66.06 rows=1489 width=16) (actual time=0.018..0.168 rows=1489 loops=1)
+         Index Cond: ((as_of = '2026-10-01'::date) AND (segment_id = 1))
+         Heap Fetches: 0
+         Buffers: local hit=10
+ Planning Time: 0.064 ms
+ Execution Time: 0.279 ms
+(8 rows)
+
+after_index_2
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=80.95..80.97 rows=1 width=48) (actual time=0.345..0.346 rows=1 loops=1)
+   Buffers: local hit=10
+   ->  Index Only Scan using bench_cover on bench  (cost=0.28..66.06 rows=1489 width=16) (actual time=0.043..0.226 rows=1489 loops=1)
+         Index Cond: ((as_of = '2026-10-01'::date) AND (segment_id = 1))
+         Heap Fetches: 0
+         Buffers: local hit=10
+ Planning Time: 0.230 ms
+ Execution Time: 0.361 ms
+(8 rows)
+
+after_index_3
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Aggregate  (cost=80.95..80.97 rows=1 width=48) (actual time=0.256..0.256 rows=1 loops=1)
+   Buffers: local hit=10
+   ->  Index Only Scan using bench_cover on bench  (cost=0.28..66.06 rows=1489 width=16) (actual time=0.012..0.155 rows=1489 loops=1)
+         Index Cond: ((as_of = '2026-10-01'::date) AND (segment_id = 1))
+         Heap Fetches: 0
+         Buffers: local hit=10
+ Planning Time: 0.141 ms
+ Execution Time: 0.316 ms
+(8 rows)
+

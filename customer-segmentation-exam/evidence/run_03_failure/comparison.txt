@@ -1,0 +1,1 @@
+Failure check passed: published snapshot and all rows are exactly equal.
